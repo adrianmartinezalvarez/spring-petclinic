@@ -1,0 +1,120 @@
+name: Monthly security review
+
+on:
+  schedule:
+    - cron: '19 10 2 * *'
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monthly-security-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  review:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run independent scans and summarize without publishing raw findings
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          report=$(mktemp -d "$RUNNER_TEMP/review.XXXXXXXX")
+          trap 'rm -rf -- "$report"' EXIT
+          cat >> "$GITHUB_STEP_SUMMARY" <<'HEADER'
+          ## Monthly security review
+          | Check | Result | Findings |
+          | --- | --- | ---: |
+          HEADER
+
+          # Verify each archive against GitHub's release asset digest before extraction.
+          install_scanner() {
+            local repo=$1 tag=$2 archive=$3 tool=$4 digest
+            digest=$(curl --fail --silent --show-error --retry 2 --max-time 30 \
+              "https://api.github.com/repos/$repo/releases/tags/$tag" |
+              jq -er --arg name "$archive" '.assets[] | select(.name == $name) | .digest')
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            curl --fail --silent --show-error --retry 2 --max-time 120 --location \
+              "https://github.com/$repo/releases/download/$tag/$archive" -o "$report/$archive"
+            printf '%s  %s\n' "${digest#sha256:}" "$report/$archive" | sha256sum --check --status
+            tar -xzf "$report/$archive" -C "$report" "$tool"
+          }
+
+          leaks() {
+            install_scanner gitleaks/gitleaks v8.30.1 gitleaks_8.30.1_linux_x64.tar.gz gitleaks
+            "$report/gitleaks" git --log-opts='--all' --redact=100 --exit-code=0 \
+              --report-format=json --report-path="$report/leaks.json" . >&2
+            jq -er 'if type=="array" then length else error("report") end' "$report/leaks.json"
+          }
+
+          source_scan() {
+            python3 -m venv "$report/venv"
+            "$report/venv/bin/python" -I -m pip install --disable-pip-version-check --quiet \
+              --prefer-binary semgrep==1.190.0 >&2
+            "$report/venv/bin/semgrep" scan --config=p/ci --metrics=off --disable-version-check \
+              --jobs=2 --json --output="$report/source.json" . >&2
+            jq -er 'if (.results|type)=="array" and (.errors|length)==0 then (.results|length)
+              else error("incomplete scan") end' "$report/source.json"
+          }
+
+          filesystem() {
+            install_scanner aquasecurity/trivy v0.77.0 trivy_0.77.0_Linux-64bit.tar.gz trivy
+            "$report/trivy" fs --disable-telemetry --offline-scan --timeout 6m \
+              --scanners vuln,misconfig --format json --output "$report/fs.json" . >&2
+            jq -er 'if .SchemaVersion then
+              [.Results[]? | (.Vulnerabilities[]?, .Misconfigurations[]?)] | length
+              else error("report") end' "$report/fs.json"
+          }
+
+          failed=0
+          run_check() {
+            local name=$1 fn=$2 result count rc
+            set +e
+            (set -e; case "$fn" in leaks) leaks ;; source_scan) source_scan ;; filesystem) filesystem ;; *) exit 2 ;; esac) > "$report/count" 2> "$report/diagnostic"
+            rc=$?
+            set -e
+            count=$(cat "$report/count")
+            if (( rc != 0 )) || [[ ! "$count" =~ ^[0-9]+$ ]]; then
+              result="Incomplete (exit $rc)"
+              count="—"
+              failed=1
+            elif (( count > 0 )); then
+              result="Review required"
+              failed=1
+            else
+              result="No findings reported"
+            fi
+            printf '| %s | %s | %s |\n' "$name" "$result" "$count" >> "$GITHUB_STEP_SUMMARY"
+          }
+          run_check 'Gitleaks · fetched Git history' leaks
+          run_check 'Semgrep CE · source code' source_scan
+          run_check 'Trivy · dependencies and infrastructure including Dockerfiles' filesystem
+          echo >> "$GITHUB_STEP_SUMMARY"
+          echo 'Raw results stay on this runner and are deleted on exit. Reproduce flagged checks privately at this commit. Docker images are not built or scanned by this filesystem check.' >> "$GITHUB_STEP_SUMMARY"
+          exit "$failed"
+
+  dependency-test:
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "8"
+      - run: mvn --batch-mode --no-transfer-progress verify
