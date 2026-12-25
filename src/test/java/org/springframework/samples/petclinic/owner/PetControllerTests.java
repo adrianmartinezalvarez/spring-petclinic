@@ -61,8 +61,13 @@ class PetControllerTests {
 		cat.setId(3);
 		cat.setName("hamster");
 		given(this.pets.findPetTypes()).willReturn(Lists.newArrayList(cat));
-		given(this.owners.findById(TEST_OWNER_ID)).willReturn(new Owner());
-		given(this.pets.findById(TEST_PET_ID)).willReturn(new Pet());
+		Owner owner = new Owner();
+		owner.setId(TEST_OWNER_ID);
+		Pet pet = new Pet();
+		pet.setId(TEST_PET_ID);
+		pet.setOwner(owner);
+		given(this.owners.findById(TEST_OWNER_ID)).willReturn(owner);
+		given(this.pets.findByIdAndOwnerId(TEST_PET_ID, TEST_OWNER_ID)).willReturn(pet);
 
 	}
 
@@ -86,6 +91,25 @@ class PetControllerTests {
 				.andExpect(model().attributeHasErrors("pet")).andExpect(model().attributeHasFieldErrors("pet", "type"))
 				.andExpect(model().attributeHasFieldErrorCode("pet", "type", "required")).andExpect(status().isOk())
 				.andExpect(view().name("pets/createOrUpdatePetForm"));
+	}
+
+	@Test
+	void rejectsBlankNames() throws Exception {
+		mockMvc.perform(post("/owners/1/pets/new").param("name", "   ").param("type", "hamster")
+				.param("birthDate", "2015-02-12")).andExpect(model().attributeHasFieldErrors("pet", "name"));
+	}
+
+	@Test
+	void cannotEditAPetOutsideTheSelectedOwner() throws Exception {
+		mockMvc.perform(get("/owners/1/pets/2/edit")).andExpect(status().isNotFound());
+		mockMvc.perform(post("/owners/1/pets/2/edit")).andExpect(status().isNotFound());
+	}
+
+	@Test
+	void editUsesThePetFromTheRoute() throws Exception {
+		mockMvc.perform(post("/owners/1/pets/1/edit").param("id", "2").param("name", "Betty").param("type", "hamster")
+				.param("birthDate", "2015-02-12")).andExpect(status().is3xxRedirection());
+		org.mockito.Mockito.verify(this.pets).save(org.mockito.ArgumentMatchers.argThat(pet -> pet.getId() == 1));
 	}
 
 	@Test

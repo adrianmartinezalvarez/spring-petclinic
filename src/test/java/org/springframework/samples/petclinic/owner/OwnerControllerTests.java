@@ -168,6 +168,12 @@ class OwnerControllerTests {
 	}
 
 	@Test
+	void missingOwnerReturnsNotFound() throws Exception {
+		mockMvc.perform(get("/owners/999")).andExpect(status().isNotFound());
+		mockMvc.perform(get("/owners/999/edit")).andExpect(status().isNotFound());
+	}
+
+	@Test
 	void testShowOwner() throws Exception {
 		mockMvc.perform(get("/owners/{ownerId}", TEST_OWNER_ID)).andExpect(status().isOk())
 				.andExpect(model().attribute("owner", hasProperty("lastName", is("Franklin"))))
