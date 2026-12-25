@@ -1,16 +1,24 @@
 <!DOCTYPE html>
-
 <html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'home')}">
-
   <body>
-
-    <h2 th:text="#{welcome}">Welcome</h2>
-    <div class="row">
-        <div class="col-md-12">
-          <img class="img-responsive" src="../static/resources/images/pets.png" th:src="@{/resources/images/pets.png}"/>
+    <main>
+      <div class="row">
+        <div class="col-md-6">
+          <h1 th:text="#{welcome}">Welcome</h1>
+          <p class="lead">Find an owner, review a pet’s history and record a visit.</p>
+          <p><a class="btn btn-default" th:href="@{/owners/find}">Find an owner</a></p>
+          <h2>Try a sample visit</h2>
+          <ol>
+            <li>Look up <strong>Franklin</strong> and open Leo’s record.</li>
+            <li>Select <strong>Add Visit</strong> and enter a fictional description.</li>
+            <li>Save the visit. Check that it appears under Leo.</li>
+          </ol>
+          <p>Use fictional data only. The default in-memory database resets on restart.</p>
         </div>
-    </div>
-
+        <div class="col-md-6">
+          <img class="img-responsive" alt="Pets at the clinic" th:src="@{/resources/images/pets.png}" />
+        </div>
+      </div>
+    </main>
   </body>
-
 </html>

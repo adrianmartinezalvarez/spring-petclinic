@@ -39,6 +39,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest(VisitController.class)
 class VisitControllerTests {
 
+	private static final String DESCRIPTION = "description";
+
 	private static final int TEST_PET_ID = 1;
 
 	@Autowired
@@ -52,25 +54,47 @@ class VisitControllerTests {
 
 	@BeforeEach
 	void init() {
-		given(this.pets.findById(TEST_PET_ID)).willReturn(new Pet());
+		Pet pet = new Pet();
+		pet.setId(TEST_PET_ID);
+		given(this.pets.findByIdAndOwnerId(TEST_PET_ID, 1)).willReturn(pet);
 	}
 
 	@Test
 	void testInitNewVisitForm() throws Exception {
-		mockMvc.perform(get("/owners/*/pets/{petId}/visits/new", TEST_PET_ID)).andExpect(status().isOk())
+		mockMvc.perform(get("/owners/1/pets/{petId}/visits/new", TEST_PET_ID)).andExpect(status().isOk())
 				.andExpect(view().name("pets/createOrUpdateVisitForm"));
 	}
 
 	@Test
 	void testProcessNewVisitFormSuccess() throws Exception {
-		mockMvc.perform(post("/owners/*/pets/{petId}/visits/new", TEST_PET_ID).param("name", "George")
-				.param("description", "Visit Description")).andExpect(status().is3xxRedirection())
+		mockMvc.perform(post("/owners/1/pets/{petId}/visits/new", TEST_PET_ID).param("name", "George")
+				.param(DESCRIPTION, "Visit Description")).andExpect(status().is3xxRedirection())
 				.andExpect(view().name("redirect:/owners/{ownerId}"));
 	}
 
 	@Test
+	void visitUsesThePetFromTheRoute() throws Exception {
+		mockMvc.perform(post("/owners/1/pets/1/visits/new").param("petId", "2").param(DESCRIPTION, "Checkup"))
+				.andExpect(status().is3xxRedirection());
+		org.mockito.Mockito.verify(this.visits)
+				.save(org.mockito.ArgumentMatchers.argThat(visit -> visit.getPetId() == 1));
+	}
+
+	@Test
+	void requiresANonBlankDescription() throws Exception {
+		mockMvc.perform(post("/owners/1/pets/1/visits/new").param(DESCRIPTION, "  "))
+				.andExpect(model().attributeHasFieldErrors("visit", DESCRIPTION));
+	}
+
+	@Test
+	void rejectsUnrelatedPets() throws Exception {
+		mockMvc.perform(get("/owners/2/pets/1/visits/new")).andExpect(status().isNotFound());
+		mockMvc.perform(post("/owners/2/pets/1/visits/new")).andExpect(status().isNotFound());
+	}
+
+	@Test
 	void testProcessNewVisitFormHasErrors() throws Exception {
-		mockMvc.perform(post("/owners/*/pets/{petId}/visits/new", TEST_PET_ID).param("name", "George"))
+		mockMvc.perform(post("/owners/1/pets/{petId}/visits/new", TEST_PET_ID).param("name", "George"))
 				.andExpect(model().attributeHasErrors("visit")).andExpect(status().isOk())
 				.andExpect(view().name("pets/createOrUpdateVisitForm"));
 	}

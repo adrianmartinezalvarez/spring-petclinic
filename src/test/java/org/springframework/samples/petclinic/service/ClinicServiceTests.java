@@ -91,6 +91,12 @@ class ClinicServiceTests {
 	}
 
 	@Test
+	void findsOnlyPetsBelongingToTheSelectedOwner() {
+		assertThat(this.pets.findByIdAndOwnerId(1, 1).getName()).isEqualTo("Leo");
+		assertThat(this.pets.findByIdAndOwnerId(1, 2)).isNull();
+	}
+
+	@Test
 	void shouldFindSingleOwnerWithPet() {
 		Owner owner = this.owners.findById(1);
 		assertThat(owner.getLastName()).startsWith("Franklin");
