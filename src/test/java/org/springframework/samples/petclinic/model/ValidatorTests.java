@@ -24,6 +24,7 @@ import jakarta.validation.Validator;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.samples.petclinic.owner.Owner;
 import org.springframework.validation.beanvalidation.LocalValidatorFactoryBean;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,7 +55,53 @@ class ValidatorTests {
 		assertThat(constraintViolations).hasSize(1);
 		ConstraintViolation<Person> violation = constraintViolations.iterator().next();
 		assertThat(violation.getPropertyPath().toString()).isEqualTo("firstName");
-		assertThat(violation.getMessage()).isEqualTo("must not be empty");
+		assertThat(violation.getMessage()).isEqualTo("must not be blank");
+	}
+
+	private Owner sampleOwner() {
+		Owner owner = new Owner();
+		owner.setFirstName("A".repeat(30));
+		owner.setLastName("B".repeat(30));
+		owner.setAddress("C".repeat(255));
+		owner.setCity("D".repeat(80));
+		owner.setTelephone("00000000001234567890");
+		return owner;
+	}
+
+	private void assertAllFieldsRejected(Owner owner) {
+		Set<ConstraintViolation<Owner>> violations = createValidator().validate(owner);
+		assertThat(violations).extracting(v -> v.getPropertyPath().toString())
+				.containsExactlyInAnyOrder("firstName", "lastName", "address", "city", "telephone");
+	}
+
+	@Test
+	void acceptsValuesAtTheOwnerColumnLimits() {
+		assertThat(createValidator().validate(sampleOwner())).isEmpty();
+	}
+
+	@Test
+	void rejectsFieldsThatExceedTheOwnerColumns() {
+		Owner owner = sampleOwner();
+		owner.setFirstName("A".repeat(31));
+		owner.setLastName("B".repeat(31));
+		owner.setAddress("C".repeat(256));
+		owner.setCity("D".repeat(81));
+		owner.setTelephone("0".repeat(21));
+
+		assertAllFieldsRejected(owner);
+	}
+
+	@Test
+	void rejectsWhitespaceAndNonTelephoneNumbers() {
+		Owner owner = sampleOwner();
+		String blank = "   ";
+		owner.setFirstName(blank);
+		owner.setLastName(blank);
+		owner.setAddress(blank);
+		owner.setCity(blank);
+		owner.setTelephone("1E5");
+
+		assertAllFieldsRejected(owner);
 	}
 
 }

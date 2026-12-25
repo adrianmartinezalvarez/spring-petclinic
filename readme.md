@@ -40,6 +40,7 @@ The test starts a separate loopback server on a temporary port and opens a fresh
 ## Design and checks
 
 - [Owner lookup](src/main/java/org/springframework/samples/petclinic/owner/OwnerController.java) handles zero, one or multiple records. Missing owner details return HTTP 404.
+- Owner and pet names accept up to 30 characters. The address limit is 255 and the city limit is 80. Enter only digits for telephone numbers. Leading zeroes are preserved. The form accepts up to 10 significant digits within the 20-character column.
 - [Pet edits](src/main/java/org/springframework/samples/petclinic/owner/PetController.java) and [visit creation](src/main/java/org/springframework/samples/petclinic/owner/VisitController.java) load the animal with both identifiers from the URL. Editable fields are restricted. This protects record consistency. The demo has no user authentication.
 - [Configuration](src/main/resources/application.properties) binds to loopback and exposes only the health endpoint through Actuator. The H2 console and detailed error responses are disabled.
 - `mvn test` runs MVC, validation and repository tests. `mvn verify` includes formatting, Checkstyle, JaCoCo and PMD error-prone and security rules for production and test sources. See `target/surefire-reports/` for test failures and `target/site/jacoco/` for coverage.
