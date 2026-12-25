@@ -71,3 +71,9 @@ Use `MYSQL_INIT=always` only for the initial schema and sample data in an empty 
 ## Origin and license
 
 This fork derives from [Spring PetClinic](https://github.com/spring-projects/spring-petclinic). The sample is released under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0). Retain the original copyright notices when redistributing changes.
+
+## Check the packaged libraries
+
+After a clean build, run `bash scripts/check-runtime.sh target` with Trivy 0.77.0 and jq installed. The [script](scripts/check-runtime.sh) copies one executable JAR to a temporary directory and checks its nested Spring Boot libraries. It fails on an incomplete scan, missing package evidence or any fixable high or critical finding. If several versions are present, clean the output and build again.
+
+CI verifies the scanner download against its SHA-256 digest and runs the same check after the tests. Only counts are printed. A successful run covers recognized packages in the executable at scan time. Test tools and build plugins are outside this artifact check.
