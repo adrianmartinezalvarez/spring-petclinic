@@ -16,6 +16,7 @@
 
 package org.springframework.samples.petclinic.model;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
@@ -70,8 +71,8 @@ class ValidatorTests {
 
 	private void assertAllFieldsRejected(Owner owner) {
 		Set<ConstraintViolation<Owner>> violations = createValidator().validate(owner);
-		assertThat(violations).extracting(v -> v.getPropertyPath().toString())
-				.containsExactlyInAnyOrder("firstName", "lastName", "address", "city", "telephone");
+		List<String> fields = violations.stream().map(v -> v.getPropertyPath().toString()).toList();
+		assertThat(fields).containsExactlyInAnyOrder("firstName", "lastName", "address", "city", "telephone");
 	}
 
 	@Test
