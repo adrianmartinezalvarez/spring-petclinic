@@ -1,7 +1,8 @@
 <html xmlns:th="https://www.thymeleaf.org"
-  th:replace="~{fragments/layout :: layout (~{::body},'owners')}">
+  th:replace="~{fragments/layout :: layout (~{::content},'owners')}">
 
 <body>
+    <th:block th:fragment="content">
 
   <h2>Owner</h2>
   <form th:object="${owner}" class="form-horizontal" id="add-owner-form" method="post">
@@ -26,5 +27,6 @@
       </div>
     </div>
   </form>
-</body>
+  </th:block>
+  </body>
 </html>

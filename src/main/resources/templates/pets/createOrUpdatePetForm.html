@@ -1,7 +1,8 @@
 <html xmlns:th="https://www.thymeleaf.org"
-  th:replace="~{fragments/layout :: layout (~{::body},'owners')}">
+  th:replace="~{fragments/layout :: layout (~{::content},'owners')}">
 
 <body>
+    <th:block th:fragment="content">
 
   <h2>
     <th:block th:if="${pet['new']}">New </th:block>
@@ -32,6 +33,7 @@
     </div>
   </form>
 
-</body>
+  </th:block>
+  </body>
 
 </html>

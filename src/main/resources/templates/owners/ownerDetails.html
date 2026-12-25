@@ -1,14 +1,13 @@
 <!DOCTYPE html>
 
 <html xmlns:th="https://www.thymeleaf.org"
-  th:replace="~{fragments/layout :: layout (~{::body},'owners')}">
+  th:replace="~{fragments/layout :: layout (~{::content},'owners')}">
 
   <body>
-  
-  
+    <th:block th:fragment="content">
+
     <h2>Owner Information</h2>
-  
-  
+
     <table class="table table-striped" th:object="${owner}">
       <tr>
         <th>Name</th>
@@ -27,19 +26,19 @@
         <td th:text="*{telephone}"></td>
       </tr>
     </table>
-  
-    <a th:href="@{{id}/edit(id=${owner.id})}" class="btn btn-default">Edit
+
+    <a th:href="@{/owners/{id}/edit(id=${owner.id})}" class="btn btn-default">Edit
       Owner</a>
-    <a th:href="@{{id}/pets/new(id=${owner.id})}" class="btn btn-default">Add
+    <a th:href="@{/owners/{id}/pets/new(id=${owner.id})}" class="btn btn-default">Add
       New Pet</a>
-  
+
     <br />
     <br />
     <br />
     <h2>Pets and Visits</h2>
-  
+
     <table class="table table-striped">
-  
+
       <tr th:each="pet : ${owner.pets}">
         <td valign="top">
           <dl class="dl-horizontal">
@@ -66,18 +65,19 @@
             </tr>
             <tr>
               <td><a
-                th:href="@{{ownerId}/pets/{petId}/edit(ownerId=${owner.id},petId=${pet.id})}">Edit
+                th:href="@{/owners/{ownerId}/pets/{petId}/edit(ownerId=${owner.id},petId=${pet.id})}">Edit
                   Pet</a></td>
               <td><a
-                th:href="@{{ownerId}/pets/{petId}/visits/new(ownerId=${owner.id},petId=${pet.id})}">Add
+                th:href="@{/owners/{ownerId}/pets/{petId}/visits/new(ownerId=${owner.id},petId=${pet.id})}">Add
                   Visit</a></td>
             </tr>
           </table>
         </td>
       </tr>
-  
+
     </table>
-  
+
+    </th:block>
   </body>
 
 </html>
