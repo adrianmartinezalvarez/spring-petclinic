@@ -24,8 +24,9 @@ class CrashControllerTests {
 
 	@Test
 	void demonstratesTheExpectedFailure() {
-		assertThatThrownBy(() -> new CrashController().triggerException()).isInstanceOf(RuntimeException.class)
-				.hasMessageStartingWith("Expected:");
+		assertThatThrownBy(() -> new CrashController().triggerException())
+			.isInstanceOf(RuntimeException.class)
+			.hasMessageStartingWith("Expected:");
 	}
 
 }
