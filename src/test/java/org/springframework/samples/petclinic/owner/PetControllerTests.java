@@ -32,6 +32,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
  * Test class for the {@link PetController}
@@ -95,8 +96,11 @@ class PetControllerTests {
 
 	@Test
 	void rejectsBlankNames() throws Exception {
-		mockMvc.perform(post("/owners/1/pets/new").param("name", "   ").param("type", "hamster")
-				.param("birthDate", "2015-02-12")).andExpect(model().attributeHasFieldErrors("pet", "name"));
+		MockHttpServletRequestBuilder request = post("/owners/1/pets/new");
+		request.param("name", "   ");
+		request.param("type", "hamster");
+		request.param("birthDate", "2015-02-12");
+		mockMvc.perform(request).andExpect(model().attributeHasFieldErrors("pet", "name"));
 	}
 
 	@Test
@@ -107,8 +111,12 @@ class PetControllerTests {
 
 	@Test
 	void editUsesThePetFromTheRoute() throws Exception {
-		mockMvc.perform(post("/owners/1/pets/1/edit").param("id", "2").param("name", "Betty").param("type", "hamster")
-				.param("birthDate", "2015-02-12")).andExpect(status().is3xxRedirection());
+		MockHttpServletRequestBuilder request = post("/owners/1/pets/1/edit");
+		request.param("id", "2");
+		request.param("name", "Betty");
+		request.param("type", "hamster");
+		request.param("birthDate", "2015-02-12");
+		mockMvc.perform(request).andExpect(status().is3xxRedirection());
 		org.mockito.Mockito.verify(this.pets).save(org.mockito.ArgumentMatchers.argThat(pet -> pet.getId() == 1));
 	}
 
