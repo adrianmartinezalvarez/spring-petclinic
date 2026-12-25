@@ -28,7 +28,9 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 import org.springframework.core.style.ToStringCreator;
 import org.springframework.samples.petclinic.model.Person;
@@ -48,15 +50,19 @@ public class Owner extends Person {
 	private static final long serialVersionUID = 1L;
 
 	@Column(name = "address")
-	@NotEmpty
+	@NotBlank
+	@Size(max = 255)
 	private String address;
 
 	@Column(name = "city")
-	@NotEmpty
+	@NotBlank
+	@Size(max = 80)
 	private String city;
 
 	@Column(name = "telephone")
-	@NotEmpty
+	@NotBlank
+	@Size(max = 20)
+	@Pattern(regexp = "[0-9]+", message = "Use digits only")
 	@Digits(fraction = 0, integer = 10)
 	private String telephone;
 

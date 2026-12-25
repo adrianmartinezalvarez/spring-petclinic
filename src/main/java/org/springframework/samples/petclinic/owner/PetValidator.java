@@ -31,6 +31,8 @@ import org.springframework.validation.Validator;
  */
 public class PetValidator implements Validator {
 
+	private static final int MAX_NAME_LENGTH = 30;
+
 	private static final String REQUIRED = "required";
 
 	@Override
@@ -40,6 +42,9 @@ public class PetValidator implements Validator {
 		// name validation
 		if (!StringUtils.hasText(name)) {
 			errors.rejectValue("name", REQUIRED, REQUIRED);
+		}
+		else if (name.length() > MAX_NAME_LENGTH) {
+			errors.rejectValue("name", "nameTooLong", "Use at most 30 characters");
 		}
 
 		// type validation

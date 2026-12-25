@@ -17,7 +17,8 @@ package org.springframework.samples.petclinic.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.MappedSuperclass;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 /**
  * Simple JavaBean domain object representing an person.
@@ -30,11 +31,13 @@ public class Person extends BaseEntity {
 	private static final long serialVersionUID = 1L;
 
 	@Column(name = "first_name")
-	@NotEmpty
+	@NotBlank
+	@Size(max = 30)
 	private String firstName;
 
 	@Column(name = "last_name")
-	@NotEmpty
+	@NotBlank
+	@Size(max = 30)
 	private String lastName;
 
 	public String getFirstName() {
