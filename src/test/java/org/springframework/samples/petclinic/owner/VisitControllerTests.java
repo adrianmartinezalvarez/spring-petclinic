@@ -16,7 +16,9 @@
 
 package org.springframework.samples.petclinic.owner;
 
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -30,6 +32,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.samples.petclinic.visit.VisitRepository;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * Test class for {@link VisitController}
@@ -61,29 +64,34 @@ class VisitControllerTests {
 
 	@Test
 	void testInitNewVisitForm() throws Exception {
-		mockMvc.perform(get("/owners/1/pets/{petId}/visits/new", TEST_PET_ID)).andExpect(status().isOk())
-				.andExpect(view().name("pets/createOrUpdateVisitForm"));
+		mockMvc.perform(get("/owners/1/pets/{petId}/visits/new", TEST_PET_ID))
+			.andExpect(status().isOk())
+			.andExpect(view().name("pets/createOrUpdateVisitForm"));
 	}
 
 	@Test
 	void testProcessNewVisitFormSuccess() throws Exception {
-		mockMvc.perform(post("/owners/1/pets/{petId}/visits/new", TEST_PET_ID).param("name", "George")
-				.param(DESCRIPTION, "Visit Description")).andExpect(status().is3xxRedirection())
-				.andExpect(view().name("redirect:/owners/{ownerId}"));
+		var request = post("/owners/1/pets/{petId}/visits/new", TEST_PET_ID);
+		request.param("name", "George");
+		request.param(DESCRIPTION, "Visit Description");
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(status().is3xxRedirection());
+		result.andExpect(view().name("redirect:/owners/{ownerId}"));
 	}
 
 	@Test
 	void visitUsesThePetFromTheRoute() throws Exception {
-		mockMvc.perform(post("/owners/1/pets/1/visits/new").param("petId", "2").param(DESCRIPTION, "Checkup"))
-				.andExpect(status().is3xxRedirection());
-		org.mockito.Mockito.verify(this.visits)
-				.save(org.mockito.ArgumentMatchers.argThat(visit -> visit.getPetId() == 1));
+		var request = post("/owners/1/pets/1/visits/new");
+		request.param("petId", "2");
+		request.param(DESCRIPTION, "Checkup");
+		mockMvc.perform(request).andExpect(status().is3xxRedirection());
+		verify(this.visits).save(argThat(visit -> visit.getPetId() == 1));
 	}
 
 	@Test
 	void requiresANonBlankDescription() throws Exception {
-		mockMvc.perform(post("/owners/1/pets/1/visits/new").param(DESCRIPTION, "  "))
-				.andExpect(model().attributeHasFieldErrors("visit", DESCRIPTION));
+		var request = post("/owners/1/pets/1/visits/new").param(DESCRIPTION, "  ");
+		mockMvc.perform(request).andExpect(model().attributeHasFieldErrors("visit", DESCRIPTION));
 	}
 
 	@Test
@@ -94,9 +102,12 @@ class VisitControllerTests {
 
 	@Test
 	void testProcessNewVisitFormHasErrors() throws Exception {
-		mockMvc.perform(post("/owners/1/pets/{petId}/visits/new", TEST_PET_ID).param("name", "George"))
-				.andExpect(model().attributeHasErrors("visit")).andExpect(status().isOk())
-				.andExpect(view().name("pets/createOrUpdateVisitForm"));
+		var request = post("/owners/1/pets/{petId}/visits/new", TEST_PET_ID);
+		request.param("name", "George");
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(model().attributeHasErrors("visit"));
+		result.andExpect(status().isOk());
+		result.andExpect(view().name("pets/createOrUpdateVisitForm"));
 	}
 
 }
