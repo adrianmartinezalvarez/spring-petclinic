@@ -32,6 +32,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
@@ -42,6 +43,24 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 @WebMvcTest(value = PetController.class,
 		includeFilters = @ComponentScan.Filter(value = PetTypeFormatter.class, type = FilterType.ASSIGNABLE_TYPE))
 class PetControllerTests {
+
+	private static final String EDIT_ROUTE = "/owners/{ownerId}/pets/{petId}/edit";
+
+	private static final String PET = "pet";
+
+	private static final String HAMSTER = "hamster";
+
+	private static final String PET_FORM = "pets/createOrUpdatePetForm";
+
+	private static final String NAME = "name";
+
+	private static final String PET_NAME = "Betty";
+
+	private static final String TYPE = "type";
+
+	private static final String BIRTH_DATE = "birthDate";
+
+	private static final String SAMPLE_DATE = "2015-02-12";
 
 	private static final int TEST_OWNER_ID = 1;
 
@@ -60,7 +79,7 @@ class PetControllerTests {
 	void setup() {
 		PetType cat = new PetType();
 		cat.setId(3);
-		cat.setName("hamster");
+		cat.setName(HAMSTER);
 		given(this.pets.findPetTypes()).willReturn(Lists.newArrayList(cat));
 		Owner owner = new Owner();
 		owner.setId(TEST_OWNER_ID);
@@ -74,33 +93,45 @@ class PetControllerTests {
 
 	@Test
 	void testInitCreationForm() throws Exception {
-		mockMvc.perform(get("/owners/{ownerId}/pets/new", TEST_OWNER_ID)).andExpect(status().isOk())
-				.andExpect(view().name("pets/createOrUpdatePetForm")).andExpect(model().attributeExists("pet"));
+		ResultActions result = mockMvc.perform(get("/owners/{ownerId}/pets/new", TEST_OWNER_ID));
+		result.andExpect(status().isOk());
+		result.andExpect(view().name(PET_FORM));
+		result.andExpect(model().attributeExists(PET));
 	}
 
 	@Test
 	void testProcessCreationFormSuccess() throws Exception {
-		mockMvc.perform(post("/owners/{ownerId}/pets/new", TEST_OWNER_ID).param("name", "Betty")
-				.param("type", "hamster").param("birthDate", "2015-02-12")).andExpect(status().is3xxRedirection())
-				.andExpect(view().name("redirect:/owners/{ownerId}"));
+		MockHttpServletRequestBuilder request = post("/owners/{ownerId}/pets/new", TEST_OWNER_ID);
+		request.param(NAME, PET_NAME);
+		request.param(TYPE, HAMSTER);
+		request.param(BIRTH_DATE, SAMPLE_DATE);
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(status().is3xxRedirection());
+		result.andExpect(view().name("redirect:/owners/{ownerId}"));
 	}
 
 	@Test
 	void testProcessCreationFormHasErrors() throws Exception {
-		mockMvc.perform(post("/owners/{ownerId}/pets/new", TEST_OWNER_ID).param("name", "Betty").param("birthDate",
-				"2015-02-12")).andExpect(model().attributeHasNoErrors("owner"))
-				.andExpect(model().attributeHasErrors("pet")).andExpect(model().attributeHasFieldErrors("pet", "type"))
-				.andExpect(model().attributeHasFieldErrorCode("pet", "type", "required")).andExpect(status().isOk())
-				.andExpect(view().name("pets/createOrUpdatePetForm"));
+		MockHttpServletRequestBuilder request = post("/owners/{ownerId}/pets/new", TEST_OWNER_ID);
+		request.param(NAME, PET_NAME);
+		request.param(BIRTH_DATE, SAMPLE_DATE);
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(model().attributeHasNoErrors("owner"));
+		result.andExpect(model().attributeHasErrors(PET));
+		result.andExpect(model().attributeHasFieldErrors(PET, TYPE));
+		result.andExpect(model().attributeHasFieldErrorCode(PET, TYPE, "required"));
+		result.andExpect(status().isOk());
+		result.andExpect(view().name(PET_FORM));
 	}
 
 	@Test
 	void rejectsBlankNames() throws Exception {
 		MockHttpServletRequestBuilder request = post("/owners/1/pets/new");
-		request.param("name", "   ");
-		request.param("type", "hamster");
-		request.param("birthDate", "2015-02-12");
-		mockMvc.perform(request).andExpect(model().attributeHasFieldErrors("pet", "name"));
+		request.param(NAME, "   ");
+		request.param(TYPE, HAMSTER);
+		request.param(BIRTH_DATE, SAMPLE_DATE);
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(model().attributeHasFieldErrors(PET, NAME));
 	}
 
 	@Test
@@ -113,33 +144,42 @@ class PetControllerTests {
 	void editUsesThePetFromTheRoute() throws Exception {
 		MockHttpServletRequestBuilder request = post("/owners/1/pets/1/edit");
 		request.param("id", "2");
-		request.param("name", "Betty");
-		request.param("type", "hamster");
-		request.param("birthDate", "2015-02-12");
+		request.param(NAME, PET_NAME);
+		request.param(TYPE, HAMSTER);
+		request.param(BIRTH_DATE, SAMPLE_DATE);
 		mockMvc.perform(request).andExpect(status().is3xxRedirection());
 		org.mockito.Mockito.verify(this.pets).save(org.mockito.ArgumentMatchers.argThat(pet -> pet.getId() == 1));
 	}
 
 	@Test
 	void testInitUpdateForm() throws Exception {
-		mockMvc.perform(get("/owners/{ownerId}/pets/{petId}/edit", TEST_OWNER_ID, TEST_PET_ID))
-				.andExpect(status().isOk()).andExpect(model().attributeExists("pet"))
-				.andExpect(view().name("pets/createOrUpdatePetForm"));
+		ResultActions result = mockMvc.perform(get(EDIT_ROUTE, TEST_OWNER_ID, TEST_PET_ID));
+		result.andExpect(status().isOk());
+		result.andExpect(model().attributeExists(PET));
+		result.andExpect(view().name(PET_FORM));
 	}
 
 	@Test
 	void testProcessUpdateFormSuccess() throws Exception {
-		mockMvc.perform(post("/owners/{ownerId}/pets/{petId}/edit", TEST_OWNER_ID, TEST_PET_ID).param("name", "Betty")
-				.param("type", "hamster").param("birthDate", "2015-02-12")).andExpect(status().is3xxRedirection())
-				.andExpect(view().name("redirect:/owners/{ownerId}"));
+		MockHttpServletRequestBuilder request = post(EDIT_ROUTE, TEST_OWNER_ID, TEST_PET_ID);
+		request.param(NAME, PET_NAME);
+		request.param(TYPE, HAMSTER);
+		request.param(BIRTH_DATE, SAMPLE_DATE);
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(status().is3xxRedirection());
+		result.andExpect(view().name("redirect:/owners/{ownerId}"));
 	}
 
 	@Test
 	void testProcessUpdateFormHasErrors() throws Exception {
-		mockMvc.perform(post("/owners/{ownerId}/pets/{petId}/edit", TEST_OWNER_ID, TEST_PET_ID).param("name", "Betty")
-				.param("birthDate", "2015/02/12")).andExpect(model().attributeHasNoErrors("owner"))
-				.andExpect(model().attributeHasErrors("pet")).andExpect(status().isOk())
-				.andExpect(view().name("pets/createOrUpdatePetForm"));
+		MockHttpServletRequestBuilder request = post(EDIT_ROUTE, TEST_OWNER_ID, TEST_PET_ID);
+		request.param(NAME, PET_NAME);
+		request.param(BIRTH_DATE, "2015/02/12");
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(model().attributeHasNoErrors("owner"));
+		result.andExpect(model().attributeHasErrors(PET));
+		result.andExpect(status().isOk());
+		result.andExpect(view().name(PET_FORM));
 	}
 
 }

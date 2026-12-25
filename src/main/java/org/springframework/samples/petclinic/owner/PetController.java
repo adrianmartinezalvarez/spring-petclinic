@@ -36,6 +36,8 @@ import java.util.Collection;
 @RequestMapping("/owners/{ownerId}")
 class PetController {
 
+	private static final String PET_ATTRIBUTE = "pet";
+
 	private static final String VIEWS_PETS_CREATE_OR_UPDATE_FORM = "pets/createOrUpdatePetForm";
 
 	private final PetRepository pets;
@@ -61,7 +63,7 @@ class PetController {
 		return owner;
 	}
 
-	@ModelAttribute("pet")
+	@ModelAttribute(PET_ATTRIBUTE)
 	public Pet findPet(@PathVariable("ownerId") int ownerId,
 			@PathVariable(value = "petId", required = false) Integer petId) {
 		if (petId == null) {
@@ -79,7 +81,7 @@ class PetController {
 		dataBinder.setDisallowedFields("*");
 	}
 
-	@InitBinder("pet")
+	@InitBinder(PET_ATTRIBUTE)
 	public void initPetBinder(WebDataBinder dataBinder) {
 		dataBinder.setAllowedFields("name", "type", "birthDate");
 		dataBinder.setValidator(new PetValidator());
@@ -98,7 +100,7 @@ class PetController {
 		}
 		owner.addPet(pet);
 		if (result.hasErrors()) {
-			model.put("pet", pet);
+			model.put(PET_ATTRIBUTE, pet);
 			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
 		}
 		else {
@@ -116,7 +118,7 @@ class PetController {
 	public String processUpdateForm(@Valid Pet pet, BindingResult result, Owner owner, ModelMap model) {
 		if (result.hasErrors()) {
 			pet.setOwner(owner);
-			model.put("pet", pet);
+			model.put(PET_ATTRIBUTE, pet);
 			return VIEWS_PETS_CREATE_OR_UPDATE_FORM;
 		}
 		else {

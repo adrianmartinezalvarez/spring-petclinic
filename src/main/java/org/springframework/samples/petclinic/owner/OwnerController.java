@@ -41,6 +41,8 @@ import java.util.Map;
 @Controller
 class OwnerController {
 
+	private static final int SINGLE_MATCH = 1;
+
 	private static final String VIEWS_OWNER_CREATE_OR_UPDATE_FORM = "owners/createOrUpdateOwnerForm";
 
 	private final OwnerRepository owners;
@@ -104,7 +106,7 @@ class OwnerController {
 			result.rejectValue("lastName", "notFound", "not found");
 			return "owners/findOwners";
 		}
-		else if (results.size() == 1) {
+		else if (results.size() == SINGLE_MATCH) {
 			// 1 owner found
 			owner = results.iterator().next();
 			return "redirect:/owners/" + owner.getId();

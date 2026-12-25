@@ -39,6 +39,8 @@ import org.springframework.test.web.servlet.MockMvc;
 @WebMvcTest(VisitController.class)
 class VisitControllerTests {
 
+	private static final String DESCRIPTION = "description";
+
 	private static final int TEST_PET_ID = 1;
 
 	@Autowired
@@ -66,13 +68,13 @@ class VisitControllerTests {
 	@Test
 	void testProcessNewVisitFormSuccess() throws Exception {
 		mockMvc.perform(post("/owners/1/pets/{petId}/visits/new", TEST_PET_ID).param("name", "George")
-				.param("description", "Visit Description")).andExpect(status().is3xxRedirection())
+				.param(DESCRIPTION, "Visit Description")).andExpect(status().is3xxRedirection())
 				.andExpect(view().name("redirect:/owners/{ownerId}"));
 	}
 
 	@Test
 	void visitUsesThePetFromTheRoute() throws Exception {
-		mockMvc.perform(post("/owners/1/pets/1/visits/new").param("petId", "2").param("description", "Checkup"))
+		mockMvc.perform(post("/owners/1/pets/1/visits/new").param("petId", "2").param(DESCRIPTION, "Checkup"))
 				.andExpect(status().is3xxRedirection());
 		org.mockito.Mockito.verify(this.visits)
 				.save(org.mockito.ArgumentMatchers.argThat(visit -> visit.getPetId() == 1));
@@ -80,8 +82,8 @@ class VisitControllerTests {
 
 	@Test
 	void requiresANonBlankDescription() throws Exception {
-		mockMvc.perform(post("/owners/1/pets/1/visits/new").param("description", "  "))
-				.andExpect(model().attributeHasFieldErrors("visit", "description"));
+		mockMvc.perform(post("/owners/1/pets/1/visits/new").param(DESCRIPTION, "  "))
+				.andExpect(model().attributeHasFieldErrors("visit", DESCRIPTION));
 	}
 
 	@Test

@@ -18,11 +18,8 @@ package org.springframework.samples.petclinic.owner;
 
 import java.time.LocalDate;
 import java.util.Collections;
-import java.util.List;
 
 import org.assertj.core.util.Lists;
-import org.hamcrest.BaseMatcher;
-import org.hamcrest.Description;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +28,8 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.samples.petclinic.visit.Visit;
 import org.springframework.samples.petclinic.visit.VisitRepository;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasProperty;
@@ -51,6 +50,28 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(OwnerController.class)
 class OwnerControllerTests {
 
+	private static final String OWNER = "owner";
+
+	private static final String FIRST_NAME = "firstName";
+
+	private static final String LAST_NAME = "lastName";
+
+	private static final String ADDRESS = "address";
+
+	private static final String CITY = "city";
+
+	private static final String TELEPHONE = "telephone";
+
+	private static final String GIVEN_NAME = "Joe";
+
+	private static final String SURNAME = "Bloggs";
+
+	private static final String HOME_CITY = "London";
+
+	private static final String SAMPLE_SURNAME = "Franklin";
+
+	private static final String OWNER_FORM = "owners/createOrUpdateOwnerForm";
+
 	private static final int TEST_OWNER_ID = 1;
 
 	@Autowired
@@ -69,7 +90,7 @@ class OwnerControllerTests {
 		george = new Owner();
 		george.setId(TEST_OWNER_ID);
 		george.setFirstName("George");
-		george.setLastName("Franklin");
+		george.setLastName(SAMPLE_SURNAME);
 		george.setAddress("110 W. Liberty St.");
 		george.setCity("Madison");
 		george.setTelephone("6085551023");
@@ -89,82 +110,113 @@ class OwnerControllerTests {
 
 	@Test
 	void testInitCreationForm() throws Exception {
-		mockMvc.perform(get("/owners/new")).andExpect(status().isOk()).andExpect(model().attributeExists("owner"))
-				.andExpect(view().name("owners/createOrUpdateOwnerForm"));
+		ResultActions result = mockMvc.perform(get("/owners/new"));
+		result.andExpect(status().isOk());
+		result.andExpect(model().attributeExists(OWNER));
+		result.andExpect(view().name(OWNER_FORM));
 	}
 
 	@Test
 	void testProcessCreationFormSuccess() throws Exception {
-		mockMvc.perform(post("/owners/new").param("firstName", "Joe").param("lastName", "Bloggs")
-				.param("address", "123 Caramel Street").param("city", "London").param("telephone", "01316761638"))
-				.andExpect(status().is3xxRedirection());
+		MockHttpServletRequestBuilder request = post("/owners/new");
+		request.param(FIRST_NAME, GIVEN_NAME);
+		request.param(LAST_NAME, SURNAME);
+		request.param(ADDRESS, "123 Caramel Street");
+		request.param(CITY, HOME_CITY);
+		request.param(TELEPHONE, "01316761638");
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(status().is3xxRedirection());
 	}
 
 	@Test
 	void testProcessCreationFormHasErrors() throws Exception {
-		mockMvc.perform(
-				post("/owners/new").param("firstName", "Joe").param("lastName", "Bloggs").param("city", "London"))
-				.andExpect(status().isOk()).andExpect(model().attributeHasErrors("owner"))
-				.andExpect(model().attributeHasFieldErrors("owner", "address"))
-				.andExpect(model().attributeHasFieldErrors("owner", "telephone"))
-				.andExpect(view().name("owners/createOrUpdateOwnerForm"));
+		MockHttpServletRequestBuilder request = post("/owners/new");
+		request.param(FIRST_NAME, GIVEN_NAME);
+		request.param(LAST_NAME, SURNAME);
+		request.param(CITY, HOME_CITY);
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(status().isOk());
+		result.andExpect(model().attributeHasErrors(OWNER));
+		result.andExpect(model().attributeHasFieldErrors(OWNER, ADDRESS));
+		result.andExpect(model().attributeHasFieldErrors(OWNER, TELEPHONE));
+		result.andExpect(view().name(OWNER_FORM));
 	}
 
 	@Test
 	void testInitFindForm() throws Exception {
-		mockMvc.perform(get("/owners/find")).andExpect(status().isOk()).andExpect(model().attributeExists("owner"))
-				.andExpect(view().name("owners/findOwners"));
+		ResultActions result = mockMvc.perform(get("/owners/find"));
+		result.andExpect(status().isOk());
+		result.andExpect(model().attributeExists(OWNER));
+		result.andExpect(view().name("owners/findOwners"));
 	}
 
 	@Test
 	void testProcessFindFormSuccess() throws Exception {
 		given(this.owners.findByLastName("")).willReturn(Lists.newArrayList(george, new Owner()));
-		mockMvc.perform(get("/owners")).andExpect(status().isOk()).andExpect(view().name("owners/ownersList"));
+		ResultActions result = mockMvc.perform(get("/owners"));
+		result.andExpect(status().isOk());
+		result.andExpect(view().name("owners/ownersList"));
 	}
 
 	@Test
 	void testProcessFindFormByLastName() throws Exception {
 		given(this.owners.findByLastName(george.getLastName())).willReturn(Lists.newArrayList(george));
-		mockMvc.perform(get("/owners").param("lastName", "Franklin")).andExpect(status().is3xxRedirection())
-				.andExpect(view().name("redirect:/owners/" + TEST_OWNER_ID));
+		MockHttpServletRequestBuilder request = get("/owners");
+		request.param(LAST_NAME, SAMPLE_SURNAME);
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(status().is3xxRedirection());
+		result.andExpect(view().name("redirect:/owners/" + TEST_OWNER_ID));
 	}
 
 	@Test
 	void testProcessFindFormNoOwnersFound() throws Exception {
-		mockMvc.perform(get("/owners").param("lastName", "Unknown Surname")).andExpect(status().isOk())
-				.andExpect(model().attributeHasFieldErrors("owner", "lastName"))
-				.andExpect(model().attributeHasFieldErrorCode("owner", "lastName", "notFound"))
-				.andExpect(view().name("owners/findOwners"));
+		MockHttpServletRequestBuilder request = get("/owners");
+		request.param(LAST_NAME, "Unknown Surname");
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(status().isOk());
+		result.andExpect(model().attributeHasFieldErrors(OWNER, LAST_NAME));
+		result.andExpect(model().attributeHasFieldErrorCode(OWNER, LAST_NAME, "notFound"));
+		result.andExpect(view().name("owners/findOwners"));
 	}
 
 	@Test
 	void testInitUpdateOwnerForm() throws Exception {
-		mockMvc.perform(get("/owners/{ownerId}/edit", TEST_OWNER_ID)).andExpect(status().isOk())
-				.andExpect(model().attributeExists("owner"))
-				.andExpect(model().attribute("owner", hasProperty("lastName", is("Franklin"))))
-				.andExpect(model().attribute("owner", hasProperty("firstName", is("George"))))
-				.andExpect(model().attribute("owner", hasProperty("address", is("110 W. Liberty St."))))
-				.andExpect(model().attribute("owner", hasProperty("city", is("Madison"))))
-				.andExpect(model().attribute("owner", hasProperty("telephone", is("6085551023"))))
-				.andExpect(view().name("owners/createOrUpdateOwnerForm"));
+		ResultActions result = mockMvc.perform(get("/owners/{ownerId}/edit", TEST_OWNER_ID));
+		result.andExpect(status().isOk());
+		result.andExpect(model().attributeExists(OWNER));
+		result.andExpect(model().attribute(OWNER, hasProperty(LAST_NAME, is(SAMPLE_SURNAME))));
+		result.andExpect(model().attribute(OWNER, hasProperty(FIRST_NAME, is("George"))));
+		result.andExpect(model().attribute(OWNER, hasProperty(ADDRESS, is("110 W. Liberty St."))));
+		result.andExpect(model().attribute(OWNER, hasProperty(CITY, is("Madison"))));
+		result.andExpect(model().attribute(OWNER, hasProperty(TELEPHONE, is("6085551023"))));
+		result.andExpect(view().name(OWNER_FORM));
 	}
 
 	@Test
 	void testProcessUpdateOwnerFormSuccess() throws Exception {
-		mockMvc.perform(post("/owners/{ownerId}/edit", TEST_OWNER_ID).param("firstName", "Joe")
-				.param("lastName", "Bloggs").param("address", "123 Caramel Street").param("city", "London")
-				.param("telephone", "01616291589")).andExpect(status().is3xxRedirection())
-				.andExpect(view().name("redirect:/owners/{ownerId}"));
+		MockHttpServletRequestBuilder request = post("/owners/{ownerId}/edit", TEST_OWNER_ID);
+		request.param(FIRST_NAME, GIVEN_NAME);
+		request.param(LAST_NAME, SURNAME);
+		request.param(ADDRESS, "123 Caramel Street");
+		request.param(CITY, HOME_CITY);
+		request.param(TELEPHONE, "01616291589");
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(status().is3xxRedirection());
+		result.andExpect(view().name("redirect:/owners/{ownerId}"));
 	}
 
 	@Test
 	void testProcessUpdateOwnerFormHasErrors() throws Exception {
-		mockMvc.perform(post("/owners/{ownerId}/edit", TEST_OWNER_ID).param("firstName", "Joe")
-				.param("lastName", "Bloggs").param("city", "London")).andExpect(status().isOk())
-				.andExpect(model().attributeHasErrors("owner"))
-				.andExpect(model().attributeHasFieldErrors("owner", "address"))
-				.andExpect(model().attributeHasFieldErrors("owner", "telephone"))
-				.andExpect(view().name("owners/createOrUpdateOwnerForm"));
+		MockHttpServletRequestBuilder request = post("/owners/{ownerId}/edit", TEST_OWNER_ID);
+		request.param(FIRST_NAME, GIVEN_NAME);
+		request.param(LAST_NAME, SURNAME);
+		request.param(CITY, HOME_CITY);
+		ResultActions result = mockMvc.perform(request);
+		result.andExpect(status().isOk());
+		result.andExpect(model().attributeHasErrors(OWNER));
+		result.andExpect(model().attributeHasFieldErrors(OWNER, ADDRESS));
+		result.andExpect(model().attributeHasFieldErrors(OWNER, TELEPHONE));
+		result.andExpect(view().name(OWNER_FORM));
 	}
 
 	@Test
@@ -175,31 +227,17 @@ class OwnerControllerTests {
 
 	@Test
 	void testShowOwner() throws Exception {
-		mockMvc.perform(get("/owners/{ownerId}", TEST_OWNER_ID)).andExpect(status().isOk())
-				.andExpect(model().attribute("owner", hasProperty("lastName", is("Franklin"))))
-				.andExpect(model().attribute("owner", hasProperty("firstName", is("George"))))
-				.andExpect(model().attribute("owner", hasProperty("address", is("110 W. Liberty St."))))
-				.andExpect(model().attribute("owner", hasProperty("city", is("Madison"))))
-				.andExpect(model().attribute("owner", hasProperty("telephone", is("6085551023"))))
-				.andExpect(model().attribute("owner", hasProperty("pets", not(empty()))))
-				.andExpect(model().attribute("owner", hasProperty("pets", new BaseMatcher<List<Pet>>() {
-
-					@Override
-					public boolean matches(Object item) {
-						@SuppressWarnings("unchecked")
-						List<Pet> pets = (List<Pet>) item;
-						Pet pet = pets.get(0);
-						if (pet.getVisits().isEmpty()) {
-							return false;
-						}
-						return true;
-					}
-
-					@Override
-					public void describeTo(Description description) {
-						description.appendText("Max did not have any visits");
-					}
-				}))).andExpect(view().name("owners/ownerDetails"));
+		ResultActions result = mockMvc.perform(get("/owners/{ownerId}", TEST_OWNER_ID));
+		result.andExpect(status().isOk());
+		result.andExpect(model().attribute(OWNER, hasProperty(LAST_NAME, is(SAMPLE_SURNAME))));
+		result.andExpect(model().attribute(OWNER, hasProperty(FIRST_NAME, is("George"))));
+		result.andExpect(model().attribute(OWNER, hasProperty(ADDRESS, is("110 W. Liberty St."))));
+		result.andExpect(model().attribute(OWNER, hasProperty(CITY, is("Madison"))));
+		result.andExpect(model().attribute(OWNER, hasProperty(TELEPHONE, is("6085551023"))));
+		result.andExpect(model().attribute(OWNER, hasProperty("pets", not(empty()))));
+		Owner found = (Owner) result.andReturn().getModelAndView().getModel().get(OWNER);
+		org.assertj.core.api.Assertions.assertThat(found.getPets().get(0).getVisits()).isNotEmpty();
+		result.andExpect(view().name("owners/ownerDetails"));
 	}
 
 }
