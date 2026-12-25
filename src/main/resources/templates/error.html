@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 
-<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::body},'error')}">
+<html xmlns:th="https://www.thymeleaf.org" th:replace="~{fragments/layout :: layout (~{::content},'error')}">
 
   <body>
-    <img src="../static/resources/images/pets.png" th:src="@{/resources/images/pets.png}"/>
-    <h2>Something happened...</h2>
-    <p th:text="${message}">Exception message</p>
+    <th:block th:fragment="content">
+    <img alt="" th:src="@{/resources/images/pets.png}" />
+    <h2>We could not open this record.</h2>
+    <p>Check the owner and pet, then try again.</p>
+    <a class="btn" th:href="@{/owners/find}">Find an owner</a>
+    </th:block>
   </body>
 
 </html>

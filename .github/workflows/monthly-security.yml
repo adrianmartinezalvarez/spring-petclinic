@@ -125,6 +125,12 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           "$RUNNER_TEMP/actionlint" .github/workflows/*.yml
 
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Lint the local stylesheet
+        run: npx --yes --ignore-scripts stylelint@18.3.0 "src/main/resources/static/**/*.css"
       - name: Check Thymeleaf template structure
         run: |
           python3 -c 'import pathlib, xml.etree.ElementTree as ET; [ET.parse(p) for p in pathlib.Path("src/main/resources/templates").glob("**/*.html")]'
@@ -133,6 +139,6 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
-          java-version: '11'
-      - name: Compile, run tests and enforce PMD
+          java-version: '21'
+      - name: Compile, test, run the headless Selenium tour and enforce PMD
         run: mvn --batch-mode --no-transfer-progress verify

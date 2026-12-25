@@ -1,0 +1,58 @@
+/* The clinical pages share their navigation, type and form states. */
+:root {
+  --ink: #152f35;
+  --brand: #145a50;
+  --line: #cfddd7;
+  --paper: #fff;
+  --error: #982d1e;
+  font: 100%/1.55 system-ui, sans-serif;
+  color: var(--ink);
+  background: #f1f6f3;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: var(--brand); color: var(--paper); }
+nav, main, footer { max-width: 66rem; margin: auto; padding-inline: clamp(1rem, 4vw, 3.5rem); }
+nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding-block: 1rem; }
+nav a { color: inherit; padding-block: .5rem; text-decoration: none; }
+nav a:hover, nav [aria-current] { text-decoration: underline; text-underline-offset: .35rem; }
+.brand { margin-right: auto; font: 700 1.65rem/1.3 Georgia, serif; }
+main { padding-block: clamp(1.2rem, 4vw, 3.5rem); }
+footer { border-top: 1px solid var(--line); padding-block: 1rem; color: #435b5a; font-size: .9rem; }
+h1, h2 { line-height: 1.15; font-family: Georgia, serif; letter-spacing: -.025em; }
+h1 { margin: 0; font-size: clamp(2.5rem, 7vw, 4.5rem); }
+h2 { margin-block: .5rem 1rem; font-size: clamp(1.55rem, 4vw, 2.15rem); }
+.lead { font-size: 1.25rem; }
+.row { display: grid; gap: 2rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); align-items: center; }
+img { display: block; max-width: 100%; height: auto; }
+ol { padding-left: 1.25rem; }
+li { margin-block: .5rem; }
+a { text-underline-offset: .2rem; }
+main a { color: var(--brand); }
+:focus-visible { outline: 3px solid #ad5818; outline-offset: 4px; }
+header :focus-visible { outline-color: #ffdf8e; }
+.skip { position: fixed; left: 1rem; top: -10rem; padding: .9rem; background: white; color: var(--ink); }
+.skip:focus { top: 1rem; }
+form { max-width: 40rem; padding: 1.3rem; background: var(--paper); border: 1px solid var(--line); border-radius: 1rem; margin-block: 1rem; }
+label, dt { font-weight: 650; }
+input, select, .btn { min-height: 2.9rem; border-radius: .5rem; border: 1px solid #526f69; padding: .65rem .9rem; font: inherit; }
+input, select { width: 100%; margin: .35rem 0 1rem; color: var(--ink); background-color: white; }
+.btn { display: inline-block; background-color: var(--brand); color: white; font-weight: 650; text-decoration: none; cursor: pointer; border-color: var(--brand); }
+.btn:hover { background-color: #0d413a; }
+.has-error input, .has-error select { border: 2px solid var(--error); margin-bottom: 0; }
+.help-inline { display: block; color: var(--error); font-weight: 600; margin-bottom: 1rem; }
+table { width: 100%; background: var(--paper); border-collapse: collapse; margin-block: 1rem; text-align: left; }
+td, th { padding: .8rem; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: #dcece6; }
+td table, dl { margin: 0; }
+dd { margin: 0 0 .5rem; }
+@media (max-width: 38rem) {
+  .brand { width: 100%; }
+  td, th { padding: .45rem; }
+  table { display: block; max-width: 100%; overflow-x: auto; }
+  td { min-width: 6rem; }
+  td table { overflow-x: visible; }
+  td table td { min-width: 4.75rem; }
+  main > .btn { margin-bottom: .5rem; }
+}
